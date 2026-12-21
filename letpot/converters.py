@@ -330,11 +330,11 @@ class LPHMaxLowerConverter(LetPotDeviceConverter):
 
 
 class LPHMaxHigherConverter(LetPotDeviceConverter):
-    """Converters and info for device type LPH63, LPH64 (Max)."""
+    """Converters and info for device type LPH63, LPH64, LPH65 (Max)."""
 
     @staticmethod
     def supports_type(device_type: str) -> bool:
-        return device_type in ["LPH63", "LPH64"]
+        return device_type in ["LPH63", "LPH64", "LPH65"]
 
     def get_device_model(self) -> tuple[str, str] | None:
         return MODEL_MAX
