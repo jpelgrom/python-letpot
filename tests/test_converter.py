@@ -7,9 +7,11 @@ from letpot.converters import (
     CONVERTERS,
     ISEConverter,
     LetPotDeviceConverter,
+    LPHMaxHigherConverter,
     LPHx1Converter,
 )
 from letpot.exceptions import LetPotException
+from letpot.models import LetPotGardenStatus, TemperatureUnit
 
 from . import (
     DEVICE_STATUS_DI_CYCLE,
@@ -108,6 +110,26 @@ def test_lph21_message_to_status() -> None:
     message = b"4d000112620100010101010000071e110001f4000000"
     status = converter.convert_hex_to_status(message)
     assert status == DEVICE_STATUS_GARDEN
+
+
+@pytest.mark.parametrize(
+    ("device_type", "expected_unit"),
+    [
+        ("LPH63", TemperatureUnit.FAHRENHEIT),
+        ("LPH64", TemperatureUnit.CELSIUS),
+        ("LPH65", TemperatureUnit.CELSIUS),
+    ],
+)
+def test_lph_max_higher_temperature_unit(
+    device_type: str, expected_unit: TemperatureUnit
+) -> None:
+    """Test that the temperature unit is decoded for the device type."""
+    converter = LPHMaxHigherConverter(device_type)
+    message = b"4d002e18660100000101010000070017000102ee005a001200000100"
+    status = converter.convert_hex_to_status(message)
+    assert isinstance(status, LetPotGardenStatus)
+    assert status.temperature_value == 18
+    assert status.temperature_unit == expected_unit
 
 
 def test_ise06_idle_message_to_status() -> None:
