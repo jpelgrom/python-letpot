@@ -5,13 +5,13 @@ Asynchronous Python client for interacting with LetPot hydroponic gardens and wa
 The following models should be supported, although only LPH-AIR is tested:
 
  - Hydroponic gardens
-   - LPH-AIR
-   - LPH-MAX
-   - LPH-MINI
-   - LPH-PRO
-   - LPH-SE
+   - LPH-AIR (LPH21/LPH22)
+   - LPH-MAX (LPH60-LPH64)
+   - LPH-MINI (LPH11/LPH39)
+   - LPH-PRO (IGS01)
+   - LPH-SE (LPH27/LPH31/LPH32/LPH37)
  - Watering systems
-   - DI-2/DI-3 (Automatic Watering System 2.0)
+   - DI-2/DI-3 (Automatic Watering System 2.0) (ISE05/ISE06)
 
 ## Example usage
 
@@ -44,3 +44,7 @@ async def main():
 
 asyncio.run(main())
 ```
+
+---
+
+This library avoids substantial generative AI use, to keep it fun and for a sustainable future 🌱

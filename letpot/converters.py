@@ -382,12 +382,11 @@ class LPHMaxHigherConverter(LetPotDeviceConverter):
             return None
 
         if self._device_type in ["LPH64", "LPH65"]:
-            # These device types use 0 for Celsius, 1 for Fahrenheit
-            temperature_unit = (
+            temp_unit = (
                 TemperatureUnit.CELSIUS if data[24] == 0 else TemperatureUnit.FAHRENHEIT
             )
         else:
-            temperature_unit = TemperatureUnit(data[24])
+            temp_unit = TemperatureUnit(data[24])
 
         return LetPotGardenStatus(
             raw=data,
@@ -407,7 +406,7 @@ class LPHMaxHigherConverter(LetPotDeviceConverter):
                 low_nutrients=bool(data[7] & 1),
                 refill_error=bool(data[7] & 4),
             ),
-            temperature_unit=temperature_unit,
+            temperature_unit=temp_unit,
             temperature_value=256 * data[22] + data[23],
             water_level=256 * data[20] + data[21],
             water_mode=data[17],
