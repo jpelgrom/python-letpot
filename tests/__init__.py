@@ -43,8 +43,7 @@ DEVICE_STATUS_GARDEN_LPH21 = LetPotGardenStatus(
     water_mode=None,
 )
 
-# TODO this is actually LPH65
-DEVICE_STATUS_GARDEN_LPH64 = LetPotGardenStatus(
+DEVICE_STATUS_GARDEN_LPH65 = LetPotGardenStatus(
     errors=LetPotDeviceErrors(low_water=False, low_nutrients=False, refill_error=False),
     light_brightness=750,
     light_mode=LightMode.VEGETABLE,

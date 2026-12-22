@@ -17,7 +17,7 @@ from . import (
     DEVICE_STATUS_DI_IDLE,
     DEVICE_STATUS_DI_MANUAL,
     DEVICE_STATUS_GARDEN_LPH21,
-    DEVICE_STATUS_GARDEN_LPH64,
+    DEVICE_STATUS_GARDEN_LPH65,
 )
 
 SUPPORTED_DEVICE_TYPES_GARDEN = [
@@ -35,6 +35,7 @@ SUPPORTED_DEVICE_TYPES_GARDEN = [
     "LPH62",
     "LPH63",
     "LPH64",
+    "LPH65",
 ]
 SUPPORTED_DEVICE_TYPES_WATERING_SYSTEM = ["ISE05", "ISE06"]
 SUPPORTED_DEVICE_TYPES_ALL = [
@@ -111,12 +112,12 @@ def test_lph21_message_to_status() -> None:
     assert status == DEVICE_STATUS_GARDEN_LPH21
 
 
-def test_lph64_message_to_status() -> None:
-    """Test that a message from a LPH64 device type decodes to a certain status."""
-    converter = LPHMaxHigherConverter("LPH64")
+def test_lph65_message_to_status() -> None:
+    """Test that a message from a LPH65 device type decodes to a certain status."""
+    converter = LPHMaxHigherConverter("LPH65")
     message = b"4d002e18660100000101010000070017000102ee005a001200000100"
     status = converter.convert_hex_to_status(message)
-    assert status == DEVICE_STATUS_GARDEN_LPH64
+    assert status == DEVICE_STATUS_GARDEN_LPH65
 
 
 def test_ise06_idle_message_to_status() -> None:
