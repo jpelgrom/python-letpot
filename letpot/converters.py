@@ -26,6 +26,7 @@ _LOGGER = logging.getLogger(__name__)
 MODEL_AIR = ("LetPot Air", "LPH-AIR")
 MODEL_DI2 = ("LetPot Automatic Watering System 2.0", "DI-2")
 MODEL_DI3 = ("LetPot Automatic Watering System 2.0", "DI-3")
+MODEL_ELITE = ("LetPot Elite", "LPH-Elite")
 MODEL_MAX = ("LetPot Max", "LPH-MAX")
 MODEL_MINI = ("LetPot Mini", "LPH-MINI")
 MODEL_PRO = ("LetPot Pro", "LPH-PRO")
@@ -87,14 +88,16 @@ class LetPotDeviceConverter(ABC):
 
 
 class LPHx1Converter(LetPotDeviceConverter):
-    """Converters and info for device type LPH11 (Mini), LPH21, LPH22 (Air), LPH31, LPH32 (SE)."""
+    """Converters and info for device type LCH10 (Elite), LPH11 (Mini), LPH21, LPH22 (Air), LPH31, LPH32 (SE)."""
 
     @staticmethod
     def supports_type(device_type: str) -> bool:
-        return device_type in ["LPH11", "LPH21", "LPH22", "LPH31", "LPH32"]
+        return device_type in ["LCH10", "LPH11", "LPH21", "LPH22", "LPH31", "LPH32"]
 
     def get_device_model(self) -> tuple[str, str] | None:
-        if self._device_type == "LPH11":
+        if self._device_type == "LCH10":
+            return MODEL_ELITE
+        elif self._device_type == "LPH11":
             return MODEL_MINI
         elif self._device_type in ["LPH21", "LPH22"]:
             return MODEL_AIR
@@ -105,7 +108,7 @@ class LPHx1Converter(LetPotDeviceConverter):
 
     def supported_features(self) -> DeviceFeature:
         features = DeviceFeature.CATEGORY_HYDROPONIC_GARDEN | DeviceFeature.PUMP_STATUS
-        if self._device_type in ["LPH21", "LPH22", "LPH31", "LPH32"]:
+        if self._device_type in ["LCH10", "LPH21", "LPH22", "LPH31", "LPH32"]:
             features |= DeviceFeature.LIGHT_BRIGHTNESS_LOW_HIGH
         return features
 
@@ -167,7 +170,7 @@ class LPHx1Converter(LetPotDeviceConverter):
     def get_light_brightness_levels(self) -> list[int]:
         return (
             [500, 1000]
-            if self._device_type in ["LPH21", "LPH22", "LPH31", "LPH32"]
+            if self._device_type in ["LCH10", "LPH21", "LPH22", "LPH31", "LPH32"]
             else []
         )
 

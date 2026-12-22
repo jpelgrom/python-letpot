@@ -22,6 +22,7 @@ from . import (
 
 SUPPORTED_DEVICE_TYPES_GARDEN = [
     "IGS01",
+    "LCH10",
     "LPH11",
     "LPH21",
     "LPH22",
