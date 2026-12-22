@@ -7,6 +7,7 @@ from letpot.converters import (
     CONVERTERS,
     ISEConverter,
     LetPotDeviceConverter,
+    LPHMaxHigherConverter,
     LPHx1Converter,
 )
 from letpot.exceptions import LetPotException
@@ -15,7 +16,8 @@ from . import (
     DEVICE_STATUS_DI_CYCLE,
     DEVICE_STATUS_DI_IDLE,
     DEVICE_STATUS_DI_MANUAL,
-    DEVICE_STATUS_GARDEN,
+    DEVICE_STATUS_GARDEN_LPH21,
+    DEVICE_STATUS_GARDEN_LPH64,
 )
 
 SUPPORTED_DEVICE_TYPES_GARDEN = [
@@ -106,7 +108,15 @@ def test_lph21_message_to_status() -> None:
     converter = LPHx1Converter("LPH21")
     message = b"4d000112620100010101010000071e110001f4000000"
     status = converter.convert_hex_to_status(message)
-    assert status == DEVICE_STATUS_GARDEN
+    assert status == DEVICE_STATUS_GARDEN_LPH21
+
+
+def test_lph64_message_to_status() -> None:
+    """Test that a message from a LPH64 device type decodes to a certain status."""
+    converter = LPHMaxHigherConverter("LPH64")
+    message = b"4d002e18660100000101010000070017000102ee005a001200000100"
+    status = converter.convert_hex_to_status(message)
+    assert status == DEVICE_STATUS_GARDEN_LPH64
 
 
 def test_ise06_idle_message_to_status() -> None:
