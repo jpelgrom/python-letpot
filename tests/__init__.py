@@ -9,6 +9,7 @@ from letpot.models import (
     LetPotGardenStatus,
     LetPotWateringSystemStatus,
     LightMode,
+    TemperatureUnit,
     WateringReason,
 )
 
@@ -22,7 +23,7 @@ AUTHENTICATION = AuthenticationInfo(
 )
 
 
-DEVICE_STATUS_GARDEN = LetPotGardenStatus(
+DEVICE_STATUS_GARDEN_LPH21 = LetPotGardenStatus(
     errors=LetPotDeviceErrors(low_water=True),
     light_brightness=500,
     light_mode=LightMode.VEGETABLE,
@@ -38,8 +39,58 @@ DEVICE_STATUS_GARDEN = LetPotGardenStatus(
     system_sound=False,
     temperature_unit=None,
     temperature_value=None,
-    water_mode=None,
     water_level=None,
+    water_mode=None,
+)
+
+# TODO this is actually LPH65
+DEVICE_STATUS_GARDEN_LPH64 = LetPotGardenStatus(
+    errors=LetPotDeviceErrors(low_water=False, low_nutrients=False, refill_error=False),
+    light_brightness=750,
+    light_mode=LightMode.VEGETABLE,
+    light_schedule_end=time(23, 0),
+    light_schedule_start=time(7, 0),
+    online=True,
+    plant_days=0,
+    pump_mode=1,
+    pump_nutrient=None,
+    pump_status=1,
+    raw=[
+        77,
+        0,
+        46,
+        24,
+        102,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        7,
+        0,
+        23,
+        0,
+        1,
+        2,
+        238,
+        0,
+        90,
+        0,
+        18,
+        0,
+        0,
+        1,
+        0,
+    ],
+    system_on=True,
+    system_sound=None,
+    temperature_unit=TemperatureUnit.CELSIUS,
+    temperature_value=18,
+    water_level=90,
+    water_mode=1,
 )
 
 DEVICE_STATUS_DI_IDLE = LetPotWateringSystemStatus(

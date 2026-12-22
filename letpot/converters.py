@@ -381,6 +381,13 @@ class LPHMaxHigherConverter(LetPotDeviceConverter):
             _LOGGER.debug("Invalid message received, ignoring: %s", message)
             return None
 
+        if self._device_type == "LPH64":
+            temp_unit = (
+                TemperatureUnit.CELSIUS if data[24] == 0 else TemperatureUnit.FAHRENHEIT
+            )
+        else:
+            temp_unit = TemperatureUnit(data[24])
+
         return LetPotGardenStatus(
             raw=data,
             light_brightness=256 * data[18] + data[19],
@@ -399,7 +406,7 @@ class LPHMaxHigherConverter(LetPotDeviceConverter):
                 low_nutrients=bool(data[7] & 1),
                 refill_error=bool(data[7] & 4),
             ),
-            temperature_unit=TemperatureUnit(data[24]),
+            temperature_unit=temp_unit,
             temperature_value=256 * data[22] + data[23],
             water_level=256 * data[20] + data[21],
             water_mode=data[17],
