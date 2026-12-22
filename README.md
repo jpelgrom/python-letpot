@@ -6,7 +6,7 @@ The following models should be supported, although only LPH-AIR is tested:
 
  - Hydroponic gardens
    - LPH-AIR (LPH21/LPH22)
-   - LPH-MAX (LPH60-LPH64)
+   - LPH-MAX (LPH60-LPH65)
    - LPH-MINI (LPH11/LPH39)
    - LPH-PRO (IGS01)
    - LPH-SE (LPH27/LPH31/LPH32/LPH37)
