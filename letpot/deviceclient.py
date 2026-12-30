@@ -359,14 +359,17 @@ class LetPotDeviceClient:
         topic = f"{serial}/data"
         if topic in self._topics:
             _LOGGER.debug(f"Unsubscribing from {topic}")
-            if self._client is not None:
-                await self._client.unsubscribe(topic)
-            self._topics.remove(topic)
-            self._device_callbacks.pop(serial, None)
-
-            if len(self._topics) == 0:
-                _LOGGER.debug("Disconnecting because no more topics remain")
-                await self._disconnect()
+            try:
+                if self._client is not None:
+                    await self._client.unsubscribe(topic)
+            except aiomqtt.MqttError as err:
+                _LOGGER.warning(f"Error unsubscribing from {topic}, ignoring: {err}")
+            finally:
+                self._topics.remove(topic)
+                self._device_callbacks.pop(serial, None)
+                if len(self._topics) == 0:
+                    _LOGGER.debug("Disconnecting because no more topics remain")
+                    await self._disconnect()
 
     # endregion
 

@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import pytest_asyncio
-from aiomqtt import Client, Message
+from aiomqtt import Client, Message, MqttError
 
 from letpot.deviceclient import LetPotDeviceClient
 from letpot.exceptions import LetPotFeatureException
@@ -140,6 +140,27 @@ async def test_subscribe_callback(
     # Shutdown gracefully
     await device_client.unsubscribe(device1)
     await device_client.unsubscribe(device2)
+
+
+async def test_unsubscribe_timeout(
+    device_client: LetPotDeviceClient, mock_aiomqtt: MagicMock
+) -> None:
+    """Test unsubscribing timeout will still continue removing."""
+    device = "LPH21ABCD"
+    await device_client.subscribe(device, lambda _: None)
+
+    mock_mqtt = mock_aiomqtt.return_value.__aenter__.return_value
+    mock_mqtt.unsubscribe.side_effect = MqttError("Operation timed out")
+
+    await device_client.unsubscribe(device)
+
+    mock_mqtt.unsubscribe.assert_awaited_once_with(f"{device}/data")
+    assert len(device_client._topics) == 0
+    assert device_client._device_callbacks.get(device) is None
+    assert (
+        device_client._client_task is not None
+        and device_client._client_task.cancelled()
+    )
 
 
 @pytest.mark.parametrize(
