@@ -337,9 +337,12 @@ class LetPotDeviceClient:
         ):
             self._connected = asyncio.get_event_loop().create_future()
             self._client_task = asyncio.create_task(self._connect())
-            await self._connected
-        elif not self._connected.done():
-            await self._connected
+
+        # connected is set after the first connection (attempt) is made
+        if not await self._connected or self._client is None:
+            await self._disconnect()
+            msg = "Connecting failed with unexpected error"
+            raise LetPotConnectionException(msg)
 
         try:
             assert self._client is not None
