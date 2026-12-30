@@ -160,7 +160,9 @@ class LPHx1Converter(LetPotDeviceConverter):
             pump_nutrient=None,
             pump_status=data[19],
             system_on=data[8] == 1,
-            system_sound=data[20] == 1 if data[20] is not None else None,
+            system_sound=data[20] == 1
+            if len(data) > 20 and data[20] is not None
+            else None,
             errors=LetPotDeviceErrors(
                 low_water=bool(data[7] & 1),
                 pump_malfunction=error_pump_malfunction,
@@ -239,7 +241,9 @@ class IGSorAltConverter(LetPotDeviceConverter):
             pump_nutrient=None,
             pump_status=None,
             system_on=data[8] == 1,
-            system_sound=data[17] == 1 if data[17] is not None else None,
+            system_sound=data[17] == 1
+            if len(data) > 17 and data[17] is not None
+            else None,
             errors=LetPotDeviceErrors(low_water=error_low_water),
         )
 
@@ -316,7 +320,9 @@ class LPHMaxLowerConverter(LetPotDeviceConverter):
             pump_nutrient=data[26] == 1,
             pump_status=None,
             system_on=data[8] == 1,
-            system_sound=data[25] == 1 if data[25] is not None else None,
+            system_sound=data[25] == 1
+            if len(data) > 25 and data[25] is not None
+            else None,
             errors=LetPotDeviceErrors(
                 low_water=bool(data[7] & 2),
                 low_nutrients=bool(data[7] & 1),

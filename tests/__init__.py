@@ -22,6 +22,26 @@ AUTHENTICATION = AuthenticationInfo(
     email="email@example.com",
 )
 
+DEVICE_STATUS_GARDEN_IGS01 = LetPotGardenStatus(
+    errors=LetPotDeviceErrors(low_water=None),
+    light_brightness=None,
+    light_mode=LightMode.VEGETABLE,
+    light_schedule_end=time(21, 30),
+    light_schedule_start=time(7, 0),
+    online=True,
+    plant_days=37,
+    pump_mode=1,
+    pump_nutrient=None,
+    pump_status=None,
+    raw=[77, 0, 1, 18, 12, 1, 0, 0, 1, 1, 1, 0, 37, 7, 0, 21, 30],
+    system_on=True,
+    system_sound=None,
+    temperature_unit=None,
+    temperature_value=None,
+    water_level=None,
+    water_mode=None,
+)
+
 
 DEVICE_STATUS_GARDEN_LPH21 = LetPotGardenStatus(
     errors=LetPotDeviceErrors(low_water=True),
