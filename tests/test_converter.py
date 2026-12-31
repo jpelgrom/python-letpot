@@ -5,6 +5,7 @@ from freezegun import freeze_time
 
 from letpot.converters import (
     CONVERTERS,
+    IGSorAltConverter,
     ISEConverter,
     LetPotDeviceConverter,
     LPHMaxHigherConverter,
@@ -16,6 +17,7 @@ from . import (
     DEVICE_STATUS_DI_CYCLE,
     DEVICE_STATUS_DI_IDLE,
     DEVICE_STATUS_DI_MANUAL,
+    DEVICE_STATUS_GARDEN_IGS01,
     DEVICE_STATUS_GARDEN_LPH21,
     DEVICE_STATUS_GARDEN_LPH65,
 )
@@ -103,6 +105,14 @@ def test_unexpected_status_is_ignored(device_type: str) -> None:
     unexpected_message = b"4d0001090203142f2901007d03"
     status2 = converter.convert_hex_to_status(unexpected_message)
     assert status2 is None
+
+
+def test_igs01_message_to_status() -> None:
+    """Test that a message from a IGS01 device type decodes to a certain status."""
+    converter = IGSorAltConverter("IGS01")
+    message = b"4d0001120c01000001010100250700151e"
+    status = converter.convert_hex_to_status(message)
+    assert status == DEVICE_STATUS_GARDEN_IGS01
 
 
 def test_lph21_message_to_status() -> None:
