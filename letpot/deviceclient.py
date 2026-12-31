@@ -337,9 +337,12 @@ class LetPotDeviceClient:
         ):
             self._connected = asyncio.get_event_loop().create_future()
             self._client_task = asyncio.create_task(self._connect())
-            await self._connected
-        elif not self._connected.done():
-            await self._connected
+
+        # connected is set after the first connection (attempt) is made
+        if not await self._connected or self._client is None:
+            await self._disconnect()
+            msg = "Connecting failed with unexpected error"
+            raise LetPotConnectionException(msg)
 
         try:
             assert self._client is not None
@@ -359,14 +362,17 @@ class LetPotDeviceClient:
         topic = f"{serial}/data"
         if topic in self._topics:
             _LOGGER.debug(f"Unsubscribing from {topic}")
-            if self._client is not None:
-                await self._client.unsubscribe(topic)
-            self._topics.remove(topic)
-            self._device_callbacks.pop(serial, None)
-
-            if len(self._topics) == 0:
-                _LOGGER.debug("Disconnecting because no more topics remain")
-                await self._disconnect()
+            try:
+                if self._client is not None:
+                    await self._client.unsubscribe(topic)
+            except aiomqtt.MqttError as err:
+                _LOGGER.warning(f"Error unsubscribing from {topic}, ignoring: {err}")
+            finally:
+                self._topics.remove(topic)
+                self._device_callbacks.pop(serial, None)
+                if len(self._topics) == 0:
+                    _LOGGER.debug("Disconnecting because no more topics remain")
+                    await self._disconnect()
 
     # endregion
 
