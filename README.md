@@ -11,6 +11,8 @@ The following models should be supported, although only LPH-AIR is tested:
    - LPH-MINI (LPH11/LPH39)
    - LPH-PRO (IGS01)
    - LPH-SE (LPH27/LPH31/LPH32/LPH37)
+ - Grow lights
+   - LPL (LPL69)
  - Watering systems
    - DI-2/DI-3 (Automatic Watering System 2.0) (ISE05/ISE06)
 
