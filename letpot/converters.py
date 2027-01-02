@@ -93,7 +93,15 @@ class LPHx1Converter(LetPotDeviceConverter):
 
     @staticmethod
     def supports_type(device_type: str) -> bool:
-        return device_type in ["LCH10", "LPH11", "LPH21", "LPH22", "LPH31", "LPH32", "LPH42"]
+        return device_type in [
+            "LCH10",
+            "LPH11",
+            "LPH21",
+            "LPH22",
+            "LPH31",
+            "LPH32",
+            "LPH42",
+        ]
 
     def get_device_model(self) -> tuple[str, str] | None:
         if self._device_type == "LCH10":
@@ -146,17 +154,10 @@ class LPHx1Converter(LetPotDeviceConverter):
             _LOGGER.debug("Invalid message received, ignoring: %s", message)
             return None
 
-        # TODO confirm lite errors
         if self._device_type in ["LPH21", "LPH22"]:
             error_pump_malfunction = None
         else:
             error_pump_malfunction = bool(data[7] & 2)
-
-        # TODO what does it mean? not yet used in app-service
-        if self._device_type in ["LPH22", "LPH32", "LPH42"]:
-            status_light_state = data[21]
-        else:
-            status_light_state = None
 
         return LetPotGardenStatus(
             raw=data,
@@ -164,7 +165,6 @@ class LPHx1Converter(LetPotDeviceConverter):
             light_mode=LightMode(data[10]),
             light_schedule_end=time(hour=data[15], minute=data[16]),
             light_schedule_start=time(hour=data[13], minute=data[14]),
-            light_state=status_light_state,
             online=data[6] == 0,
             plant_days=256 * data[11] + data[12],
             pump_mode=data[9],
@@ -183,7 +183,8 @@ class LPHx1Converter(LetPotDeviceConverter):
     def get_light_brightness_levels(self) -> list[int]:
         return (
             [500, 1000]
-            if self._device_type in ["LCH10", "LPH21", "LPH22", "LPH31", "LPH32", "LPH42"]
+            if self._device_type
+            in ["LCH10", "LPH21", "LPH22", "LPH31", "LPH32", "LPH42"]
             else []
         )
 
