@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import nullcontext
+from datetime import time
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -11,9 +12,13 @@ from aiomqtt import Client, Message, MqttError
 
 from letpot.deviceclient import LetPotDeviceClient
 from letpot.exceptions import LetPotConnectionException, LetPotFeatureException
-from letpot.models import TemperatureUnit
+from letpot.models import LightMode, LightSwitchMode, TemperatureUnit
 
-from . import AUTHENTICATION, DEVICE_STATUS_GARDEN_LPH21
+from . import (
+    AUTHENTICATION,
+    DEVICE_STATUS_GARDEN_LPH21,
+    DEVICE_STATUS_GROW_LIGHT_LPL69,
+)
 
 
 class MockMessagesIterator:
@@ -238,3 +243,104 @@ async def test_requires_feature_or(
         await device_client.set_light_brightness(serial, 500)
 
     await device_client.unsubscribe(serial)
+
+
+# LPL69 status: on, flower mode, 735 days, 06:00-16:00, brightness 500, sunrise/sunset 60 min
+LPL69_BASE = [81, 2, 1, 0, 0, 2, 223, 6, 0, 16, 0, 1, 244, 1, 60]
+
+
+def _lpl69_packet(message: list[int], message_id: int = 0) -> str:
+    """Build the expected published packet (maintype 1, subtype 19) for a message."""
+    return "".join(f"{b:02x}" for b in [77, 0, message_id, len(message), *message])
+
+
+@pytest.mark.parametrize(
+    ("method", "args", "index_values"),
+    [
+        ("set_power", (False,), {2: 0}),
+        ("set_light_mode", (LightMode.VEGETABLE,), {4: 1}),
+        (
+            "set_light_schedule",
+            (time(7, 30), time(22, 15)),
+            {7: 7, 8: 30, 9: 22, 10: 15},
+        ),
+        ("set_light_schedule", (time(8, 0), None), {7: 8}),
+        ("set_light_schedule", (None, time(20, 45)), {9: 20, 10: 45}),
+        ("set_light_brightness", (1000,), {11: 3, 12: 232}),
+        ("set_light_brightness", (125,), {11: 0, 12: 125}),
+        ("set_plant_days", (1,), {5: 0, 6: 1}),
+        ("set_light_switch_mode", (LightSwitchMode.IMMEDIATE,), {13: 0}),
+        ("set_light_switch_duration", (30,), {14: 30}),
+    ],
+)
+async def test_lpl69_setters_publish_message(
+    device_client: LetPotDeviceClient,
+    mock_aiomqtt: MagicMock,
+    method: str,
+    args: tuple,
+    index_values: dict[int, int],
+) -> None:
+    """Test that LPL69 setters change one setting and publish the full state."""
+    serial = "LPL69A0A4"
+    await device_client.subscribe(serial, lambda _: None)
+    device_client._device_status_last[serial] = DEVICE_STATUS_GROW_LIGHT_LPL69
+
+    await getattr(device_client, method)(serial, *args)
+
+    expected = list(LPL69_BASE)
+    for index, value in index_values.items():
+        expected[index] = value
+    mock_mqtt = mock_aiomqtt.return_value.__aenter__.return_value
+    mock_mqtt.publish.assert_awaited_once_with(
+        f"{serial}/cmd", payload=_lpl69_packet(expected)
+    )
+
+    await device_client.unsubscribe(serial)
+
+
+async def test_lpl69_light_brightness_levels(
+    device_client: LetPotDeviceClient,
+) -> None:
+    """Test the LPL69 brightness levels and that other values are rejected."""
+    serial = "LPL69A0A4"
+    assert device_client.get_light_brightness_levels(serial) == [
+        125, 250, 375, 500, 625, 750, 875, 1000
+    ]  # fmt: skip
+    device_client._device_status_last[serial] = DEVICE_STATUS_GROW_LIGHT_LPL69
+    with pytest.raises(LetPotFeatureException, match="light brightness"):
+        await device_client.set_light_brightness(serial, 100)
+
+
+@pytest.mark.parametrize("minutes", [-1, 256])
+async def test_lpl69_light_switch_duration_out_of_range(
+    device_client: LetPotDeviceClient, minutes: int
+) -> None:
+    """Test that an out of range sunrise/sunset duration is rejected."""
+    serial = "LPL69A0A4"
+    device_client._device_status_last[serial] = DEVICE_STATUS_GROW_LIGHT_LPL69
+    with pytest.raises(LetPotFeatureException, match="light switch duration"):
+        await device_client.set_light_switch_duration(serial, minutes)
+
+
+async def test_lpl69_missing_garden_features(
+    device_client: LetPotDeviceClient,
+) -> None:
+    """Test that garden-only features are unavailable for a grow light."""
+    serial = "LPL69A0A4"
+    device_client._device_status_last[serial] = DEVICE_STATUS_GROW_LIGHT_LPL69
+    with pytest.raises(LetPotFeatureException, match="missing required feature"):
+        await device_client.set_sound(serial, True)
+    with pytest.raises(LetPotFeatureException, match="missing required feature"):
+        await device_client.set_temperature_unit(serial, TemperatureUnit.CELSIUS)
+
+
+async def test_grow_light_features_unavailable_for_garden(
+    device_client: LetPotDeviceClient,
+) -> None:
+    """Test that grow light features are unavailable for a hydroponic garden."""
+    serial = "LPH21ABCD"
+    device_client._device_status_last[serial] = DEVICE_STATUS_GARDEN_LPH21
+    with pytest.raises(LetPotFeatureException, match="missing required feature"):
+        await device_client.set_light_switch_mode(serial, LightSwitchMode.IMMEDIATE)
+    with pytest.raises(LetPotFeatureException, match="missing required feature"):
+        await device_client.set_light_switch_duration(serial, 30)

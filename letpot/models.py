@@ -15,6 +15,9 @@ class DeviceFeature(IntFlag):
     CATEGORY_WATERING_SYSTEM = auto()
     """Features common to the watering system device category."""
 
+    CATEGORY_GROW_LIGHT = auto()
+    """Features common to the grow light device category."""
+
     LIGHT_BRIGHTNESS_LOW_HIGH = auto()
     LIGHT_BRIGHTNESS_LEVELS = auto()
     NUTRIENT_BUTTON = auto()
@@ -39,6 +42,15 @@ class LightMode(IntEnum):
     """Fruits/flowers light mode (red/white LEDs)."""
     VEGETABLE = 1
     """Vegetables/herbs light mode (red/blue/white LEDs)."""
+
+
+class LightSwitchMode(IntEnum):
+    """Grow light switch mode (how the light turns on and off)."""
+
+    IMMEDIATE = 0
+    """The light turns on and off right away."""
+    SUNRISE_SUNSET = 1
+    """The light turns on and off gradually (sunrise/sunset), see the duration."""
 
 
 class TemperatureUnit(IntEnum):
@@ -133,6 +145,22 @@ class LetPotGardenStatus(LetPotDeviceStatus):
     temperature_value: int | None = None
     water_mode: int | None = None
     water_level: int | None = None
+
+
+@dataclass
+class LetPotGrowLightStatus(LetPotDeviceStatus):
+    """Device status model for a grow light."""
+
+    system_on: bool
+    light_brightness: int
+    light_mode: LightMode
+    light_schedule_end: time
+    light_schedule_start: time
+    light_switch_duration: int
+    """Duration of each sunrise and sunset in minutes (if switch mode is sunrise/sunset)."""
+    light_switch_mode: LightSwitchMode
+    online: bool
+    plant_days: int
 
 
 @dataclass

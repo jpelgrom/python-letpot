@@ -10,6 +10,7 @@ from letpot.converters import (
     LetPotDeviceConverter,
     LPHMaxHigherConverter,
     LPHx1Converter,
+    LPL69Converter,
 )
 from letpot.exceptions import LetPotException
 
@@ -20,6 +21,7 @@ from . import (
     DEVICE_STATUS_GARDEN_IGS01,
     DEVICE_STATUS_GARDEN_LPH21,
     DEVICE_STATUS_GARDEN_LPH65,
+    DEVICE_STATUS_GROW_LIGHT_LPL69,
 )
 
 SUPPORTED_DEVICE_TYPES_GARDEN = [
@@ -40,9 +42,11 @@ SUPPORTED_DEVICE_TYPES_GARDEN = [
     "LPH64",
     "LPH65",
 ]
+SUPPORTED_DEVICE_TYPES_GROW_LIGHT = ["LPL69"]
 SUPPORTED_DEVICE_TYPES_WATERING_SYSTEM = ["ISE05", "ISE06"]
 SUPPORTED_DEVICE_TYPES_ALL = [
     *SUPPORTED_DEVICE_TYPES_GARDEN,
+    *SUPPORTED_DEVICE_TYPES_GROW_LIGHT,
     *SUPPORTED_DEVICE_TYPES_WATERING_SYSTEM,
 ]
 
@@ -90,7 +94,7 @@ def test_unsupported_raises_exception(converter: type[LetPotDeviceConverter]) ->
 
 @pytest.mark.parametrize(
     "device_type",
-    ["LPH21", "IGS01", "LPH60", "LPH63", "ISE05"],
+    ["LPH21", "IGS01", "LPH60", "LPH63", "LPL69", "ISE05"],
 )
 def test_unexpected_status_is_ignored(device_type: str) -> None:
     """Test that processing a weird status message returns None."""
@@ -129,6 +133,42 @@ def test_lph65_message_to_status() -> None:
     message = b"4d002e18660100000101010000070017000102ee005a001200000100"
     status = converter.convert_hex_to_status(message)
     assert status == DEVICE_STATUS_GARDEN_LPH65
+
+
+def test_lpl69_message_to_status() -> None:
+    """Test that a message from a LPL69 device type decodes to a certain status."""
+    converter = LPL69Converter("LPL69")
+    message = b"4d0001165201000001000002df0600100001f4013c00000000db"
+    status = converter.convert_hex_to_status(message)
+    assert status == DEVICE_STATUS_GROW_LIGHT_LPL69
+
+
+def test_lpl69_empty_message_is_ignored() -> None:
+    """Test that the payload-less message a LPL69 sends for unknown requests is ignored."""
+    converter = LPL69Converter("LPL69")
+    assert converter.convert_hex_to_status(b"4d000100") is None
+
+
+def test_lpl69_status_to_message() -> None:
+    """Test that a LPL69 status encodes to the update message the official app sends."""
+    converter = LPL69Converter("LPL69")
+    assert converter.get_update_status_message(DEVICE_STATUS_GROW_LIGHT_LPL69) == [
+        81,
+        2,
+        1,
+        0,
+        0,
+        2,
+        223,
+        6,
+        0,
+        16,
+        0,
+        1,
+        244,
+        1,
+        60,
+    ]
 
 
 def test_ise06_idle_message_to_status() -> None:

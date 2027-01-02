@@ -15,8 +15,10 @@ from letpot.models import (
     LetPotDeviceErrors,
     LetPotDeviceStatus,
     LetPotGardenStatus,
+    LetPotGrowLightStatus,
     LetPotWateringSystemStatus,
     LightMode,
+    LightSwitchMode,
     TemperatureUnit,
     WateringReason,
 )
@@ -27,6 +29,7 @@ MODEL_AIR = ("LetPot Air", "LPH-AIR")
 MODEL_DI2 = ("LetPot Automatic Watering System 2.0", "DI-2")
 MODEL_DI3 = ("LetPot Automatic Watering System 2.0", "DI-3")
 MODEL_ELITE = ("LetPot Elite", "LPH-Elite")
+MODEL_LPL69 = ("LetPot LPL", "LPL69")
 MODEL_MAX = ("LetPot Max", "LPH-MAX")
 MODEL_MINI = ("LetPot Mini", "LPH-MINI")
 MODEL_PRO = ("LetPot Pro", "LPH-PRO")
@@ -425,6 +428,68 @@ class LPHMaxHigherConverter(LetPotDeviceConverter):
         return [0, 125, 250, 375, 500, 625, 750, 875, 1000]
 
 
+class LPL69Converter(LetPotDeviceConverter):
+    """Converters and info for device type LPL69 (grow light)."""
+
+    @staticmethod
+    def supports_type(device_type: str) -> bool:
+        return device_type in ["LPL69"]
+
+    def get_device_model(self) -> tuple[str, str] | None:
+        return MODEL_LPL69
+
+    def supported_features(self) -> DeviceFeature:
+        return DeviceFeature.CATEGORY_GROW_LIGHT | DeviceFeature.LIGHT_BRIGHTNESS_LEVELS
+
+    def get_current_status_message(self) -> list[int]:
+        return [81, 1]
+
+    def get_update_status_message(self, status: LetPotDeviceStatus) -> list[int]:
+        if not isinstance(status, LetPotGrowLightStatus):
+            raise LetPotDeviceCategoryException()
+        return [
+            81,
+            2,
+            1 if status.system_on else 0,
+            status.pump_mode,
+            status.light_mode.value,
+            math.floor(status.plant_days / 256),
+            status.plant_days % 256,
+            status.light_schedule_start.hour,
+            status.light_schedule_start.minute,
+            status.light_schedule_end.hour,
+            status.light_schedule_end.minute,
+            math.floor(status.light_brightness / 256),
+            status.light_brightness % 256,
+            status.light_switch_mode.value,
+            status.light_switch_duration,
+        ]
+
+    def convert_hex_to_status(self, message: PayloadType) -> LetPotDeviceStatus | None:
+        data = self._hex_bytes_to_int_array(message)
+        if data is None or len(data) < 21 or data[4] != 82 or data[5] != 1:
+            _LOGGER.debug("Invalid message received, ignoring: %s", message)
+            return None
+
+        return LetPotGrowLightStatus(
+            raw=data,
+            errors=LetPotDeviceErrors(low_water=None),
+            light_brightness=256 * data[17] + data[18],
+            light_mode=LightMode(data[10]),
+            light_schedule_end=time(hour=data[15], minute=data[16]),
+            light_schedule_start=time(hour=data[13], minute=data[14]),
+            light_switch_duration=data[20],
+            light_switch_mode=LightSwitchMode(data[19]),
+            online=data[6] == 0,
+            plant_days=256 * data[11] + data[12],
+            pump_mode=data[9],
+            system_on=data[8] == 1,
+        )
+
+    def get_light_brightness_levels(self) -> list[int]:
+        return [125, 250, 375, 500, 625, 750, 875, 1000]
+
+
 class ISEConverter(LetPotDeviceConverter):
     """Converters and info for device type ISE05, ISE06 (Automatic Watering System 2.0)."""
 
@@ -529,6 +594,12 @@ GARDEN_CONVERTERS: Sequence[type[LetPotDeviceConverter]] = [
 """Converters for hydroponic gardens providing `letpot.models.LetPotGardenStatus` as their status."""
 
 
+GROW_LIGHT_CONVERTERS: Sequence[type[LetPotDeviceConverter]] = [
+    LPL69Converter,
+]
+"""Converters for grow lights providing `letpot.models.LetPotGrowLightStatus` as their status."""
+
+
 WATERING_SYSTEM_CONVERTERS: Sequence[type[LetPotDeviceConverter]] = [
     ISEConverter,
 ]
@@ -537,6 +608,7 @@ WATERING_SYSTEM_CONVERTERS: Sequence[type[LetPotDeviceConverter]] = [
 
 CONVERTERS: Sequence[type[LetPotDeviceConverter]] = [
     *GARDEN_CONVERTERS,
+    *GROW_LIGHT_CONVERTERS,
     *WATERING_SYSTEM_CONVERTERS,
 ]
 """Converters for all supported device types."""

@@ -28,11 +28,19 @@ from letpot.models import (
     LetPotDeviceInfo,
     LetPotDeviceStatus,
     LetPotGardenStatus,
+    LetPotGrowLightStatus,
     LightMode,
+    LightSwitchMode,
     TemperatureUnit,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+_LIGHT_CATEGORIES = (
+    DeviceFeature.CATEGORY_HYDROPONIC_GARDEN,
+    DeviceFeature.CATEGORY_GROW_LIGHT,
+)
+_LIGHT_STATUS_TYPES = (LetPotGardenStatus, LetPotGrowLightStatus)
 
 T = TypeVar("T", bound="LetPotDeviceClient")
 _R = TypeVar("_R")
@@ -418,27 +426,27 @@ class LetPotDeviceClient:
             )
 
         use_status = self._get_publish_status(serial)
-        if not isinstance(use_status, LetPotGardenStatus):
+        if not isinstance(use_status, _LIGHT_STATUS_TYPES):
             raise LetPotDeviceCategoryException()
         status = dataclasses.replace(use_status, light_brightness=level)
         await self._publish_status(serial, status)
 
-    @requires_feature(DeviceFeature.CATEGORY_HYDROPONIC_GARDEN)
+    @requires_feature(*_LIGHT_CATEGORIES)
     async def set_light_mode(self, serial: str, mode: LightMode) -> None:
         """Set the light mode for this device (flower/vegetable)."""
         use_status = self._get_publish_status(serial)
-        if not isinstance(use_status, LetPotGardenStatus):
+        if not isinstance(use_status, _LIGHT_STATUS_TYPES):
             raise LetPotDeviceCategoryException()
         status = dataclasses.replace(use_status, light_mode=mode)
         await self._publish_status(serial, status)
 
-    @requires_feature(DeviceFeature.CATEGORY_HYDROPONIC_GARDEN)
+    @requires_feature(*_LIGHT_CATEGORIES)
     async def set_light_schedule(
         self, serial: str, start: time | None, end: time | None
     ) -> None:
         """Set the light schedule for this device (start time and/or end time)."""
         use_status = self._get_publish_status(serial)
-        if not isinstance(use_status, LetPotGardenStatus):
+        if not isinstance(use_status, _LIGHT_STATUS_TYPES):
             raise LetPotDeviceCategoryException()
         start_time = use_status.light_schedule_start if start is None else start
         end_time = use_status.light_schedule_end if end is None else end
@@ -449,20 +457,42 @@ class LetPotDeviceClient:
         )
         await self._publish_status(serial, status)
 
-    @requires_feature(DeviceFeature.CATEGORY_HYDROPONIC_GARDEN)
+    @requires_feature(DeviceFeature.CATEGORY_GROW_LIGHT)
+    async def set_light_switch_duration(self, serial: str, minutes: int) -> None:
+        """Set the duration of each sunrise and sunset for this device (minutes)."""
+        use_status = self._get_publish_status(serial)
+        if not isinstance(use_status, LetPotGrowLightStatus):
+            raise LetPotDeviceCategoryException()
+        if not 0 <= minutes <= 255:
+            raise LetPotFeatureException(
+                f"Device doesn't support setting light switch duration to {minutes}"
+            )
+        status = dataclasses.replace(use_status, light_switch_duration=minutes)
+        await self._publish_status(serial, status)
+
+    @requires_feature(DeviceFeature.CATEGORY_GROW_LIGHT)
+    async def set_light_switch_mode(self, serial: str, mode: LightSwitchMode) -> None:
+        """Set the light switch mode for this device (immediate/sunrise-sunset)."""
+        use_status = self._get_publish_status(serial)
+        if not isinstance(use_status, LetPotGrowLightStatus):
+            raise LetPotDeviceCategoryException()
+        status = dataclasses.replace(use_status, light_switch_mode=mode)
+        await self._publish_status(serial, status)
+
+    @requires_feature(*_LIGHT_CATEGORIES)
     async def set_plant_days(self, serial: str, days: int) -> None:
         """Set the plant days counter for this device (number of days)."""
         use_status = self._get_publish_status(serial)
-        if not isinstance(use_status, LetPotGardenStatus):
+        if not isinstance(use_status, _LIGHT_STATUS_TYPES):
             raise LetPotDeviceCategoryException()
         status = dataclasses.replace(use_status, plant_days=days)
         await self._publish_status(serial, status)
 
-    @requires_feature(DeviceFeature.CATEGORY_HYDROPONIC_GARDEN)
+    @requires_feature(*_LIGHT_CATEGORIES)
     async def set_power(self, serial: str, on: bool) -> None:
         """Set the general power for this device (on/off)."""
         use_status = self._get_publish_status(serial)
-        if not isinstance(use_status, LetPotGardenStatus):
+        if not isinstance(use_status, _LIGHT_STATUS_TYPES):
             raise LetPotDeviceCategoryException()
         status = dataclasses.replace(use_status, system_on=on)
         await self._publish_status(serial, status)
